@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cambridge Results Countdown</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#9aa6b2}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071024 0%,#07172a 60%);color:#e6eef6}
+    .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+    .card{width:100%;max-width:900px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.02));border-radius:16px;padding:28px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+    .top{display:flex;gap:12px;align-items:center}
+    .controls{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+    input[type=datetime-local], select{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;color:inherit}
+    button{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;color:#012;cursor:pointer}
+    .bigcount{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:22px}
+    .timebox{background:rgba(255,255,255,0.03);padding:18px;border-radius:12px;min-width:96px;text-align:center}
+    .num{font-size:34px;font-weight:700}
+    .label{font-size:12px;color:var(--muted);margin-top:6px}
+    .meta{margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .progress{height:10px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden;flex:1;margin-left:12px}
+    .bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#60a5fa)}
+    .small{font-size:13px;color:var(--muted)}
+    .footer{margin-top:18px;color:var(--muted);font-size:13px}
+    .actions{display:flex;gap:8px}
+    a.share{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 10px;border-radius:8px;color:inherit;text-decoration:none}
+    .confetti{position:fixed;left:0;right:0;top:0;bottom:0;pointer-events:none}
+    @keyframes fall{0%{transform:translateY(-10vh) rotate(0)}100%{transform:translateY(110vh) rotate(720deg)}}
+    .confetti span{position:absolute;width:10px;height:14px;opacity:0.95;border-radius:2px;animation-name:fall;animation-duration:4s;animation-iteration-count:1}
+    .note{margin-top:12px;color:var(--muted)}
+    .preset{background:transparent;border:1px dashed rgba(255,255,255,0.05);padding:8px;border-radius:8px;color:var(--muted);cursor:pointer}
+    @media (max-width:640px){.bigcount{flex-wrap:wrap}.timebox{min-width:72px;padding:12px}.num{font-size:26px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top">
+        <div>
+          <h1>Cambridge Results — Countdown</h1>
+          <p class="lead">Set the exact release date/time (in your local timezone) and this page will count down. You can save or share the link so the same target opens on another device.</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <label>
+          Target date & time (local):
+          <input id="targetInput" type="datetime-local">
+        </label>
+
+        <label>
+          Label:
+          <input id="labelInput" type="text" placeholder="e.g. Cambridge O/A-level results" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit">
+        </label>
+
+        <div style="display:flex;align-items:center;gap:8px">
+          <button id="saveBtn">Save</button>
+          <button id="startNow">Start</button>
+        </div>
+
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <button id="resetBtn" style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit;padding:10px;border-radius:10px">Reset</button>
+        </div>
+      </div>
+
+      <div class="bigcount" id="countDisplay" aria-live="polite">
+        <div class="timebox"><div class="num" id="days">--</div><div class="label">Days</div></div>
+        <div class="timebox"><div class="num" id="hours">--</div><div class="label">Hours</div></div>
+        <div class="timebox"><div class="num" id="minutes">--</div><div class="label">Minutes</div></div>
+        <div class="timebox"><div class="num" id="seconds">--</div><div class="label">Seconds</div></div>
+      </div>
+
+      <div class="meta">
+        <div class="small" id="targetMeta">No target set</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="small">Progress</div>
+          <div class="progress"><div class="bar" id="progressBar"></div></div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div class="actions" style="margin-top:8px">
+          <a class="share" id="copyLink">Copy share link</a>
+          <a class="share" id="downloadICS">Download .ics</a>
+          <button class="preset" id="presetAug12">Preset: Aug 12, 2025 11:00 (Asia/Dhaka)</button>
+        </div>
+        <div class="note">Tip: Use the <strong>Preset</strong> button if you know Cambridge are releasing on Aug 12, 2025 at 11:00 (Dhaka time). Otherwise set the exact local date/time above. This tool interprets the chosen datetime as <em>your browser's local time</em>.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="confetti" id="confetti"></div>
+
+  <script>
+    const targetInput = document.getElementById('targetInput');
+    const labelInput = document.getElementById('labelInput');
+    const daysEl = document.getElementById('days');
+    const hoursEl = document.getElementById('hours');
+    const minutesEl = document.getElementById('minutes');
+    const secondsEl = document.getElementById('seconds');
+    const targetMeta = document.getElementById('targetMeta');
+    const progressBar = document.getElementById('progressBar');
+    const copyLink = document.getElementById('copyLink');
+    const downloadICS = document.getElementById('downloadICS');
+    const saveBtn = document.getElementById('saveBtn');
+    const startNow = document.getElementById('startNow');
+    const resetBtn = document.getElementById('resetBtn');
+    const presetAug12 = document.getElementById('presetAug12');
+
+    let targetTime = null; // epoch ms UTC
+    let startTime = null; // epoch ms
+    let label = '';
+    let timer = null;
+
+    function toLocalDatetimeValue(d){
+      const pad = n=>String(n).padStart(2,'0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // Set target to Aug 12, 2025 11:00 Dhaka (UTC+6) converted to UTC
+    function setTargetToAug12UTC(){
+      const year=2025, month=8, day=12, hour=11, minute=0;
+      const dhakaOffset = 6*60; // minutes
+      // UTC time for Dhaka 11:00 = 5:00 UTC (11 - 6)
+      const utcEpoch = Date.UTC(year, month-1, day, hour - dhakaOffset/60, minute, 0);
+      targetTime = utcEpoch;
+      targetInput.value = toLocalDatetimeValue(new Date(targetTime));
+      label = 'Cambridge results';
+      labelInput.value = label;
+    }
+
+    function tick(){
+      if(!targetTime) return;
+      const now = Date.now();
+      let diff = Math.max(0, targetTime - now);
+      const days = Math.floor(diff / (1000*60*60*24));
+      diff -= days*(1000*60*60*24);
+      const hours = Math.floor(diff / (1000*60*60));
+      diff -= hours*(1000*60*60);
+      const minutes = Math.floor(diff / (1000*60));
+      diff -= minutes*(1000*60);
+      const seconds = Math.floor(diff / 1000);
+
+      daysEl.textContent = String(days).padStart(2,'0');
+      hoursEl.textContent = String(hours).padStart(2,'0');
+      minutesEl.textContent = String(minutes).padStart(2,'0');
+      secondsEl.textContent = String(seconds).padStart(2,'0');
+
+      if (startTime) {
+        const total = Math.max(1, targetTime - startTime);
+        const done = Math.min(total, now - startTime);
+        const pct = Math.round((done/total)*100);
+        progressBar.style.width = pct + '%';
+      }
+
+      if (now >= targetTime) {
+        clearInterval(timer);
+        timer = null;
+        celebration();
+      }
+    }
+
+    function renderMeta(){
+      if(!targetTime) {
+        targetMeta.textContent = 'No target set';
+        return;
+      }
+      const d = new Date(targetTime);
+      targetMeta.textContent = `${label} — ${d.toLocaleString()} (your browser timezone)`;
+    }
+
+    function persist(){
+      const obj = {target: targetTime, start: startTime, label};
+      localStorage.setItem('cambridge_countdown', JSON.stringify(obj));
+      const params = new URLSearchParams();
+      params.set('t', String(targetTime));
+      if (startTime) params.set('start', String(startTime));
+      if (label) params.set('label', label);
+      const url = location.origin + location.pathname + '?' + params.toString();
+      history.replaceState(null,'',url);
+    }
+
+    copyLink.addEventListener('click', ()=>{
+      if(!targetTime){ alert('No target to share — set one first.'); return; }
+      navigator.clipboard.writeText(location.href).then(()=>{
+        copyLink.textContent = 'Link copied!';
+        setTimeout(()=>copyLink.textContent='Copy share link',1500);
+      });
+    });
+
+    downloadICS.addEventListener('click', ()=>{
+      if(!targetTime){ alert('Set a target first'); return; }
+      const dt = new Date(targetTime);
+      const pad = n=>String(n).padStart(2,'0');
+      const toICSDate = d=> `${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
+      const ics = `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Cambridge Countdown//EN
+BEGIN:VEVENT
+UID:${Date.now()}@countdown
+DTSTAMP:${toICSDate(new Date())}
+DTSTART:${toICSDate(dt)}
+SUMMARY:${label || 'Cambridge results'}
+DESCRIPTION:Open this page to see the countdown
+END:VEVENT
+END:VCALENDAR`;
+      const blob = new Blob([ics],{type:'text/calendar'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='cambridge-results.ics'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    saveBtn.addEventListener('click', ()=>{
+      if(!targetInput.value) { alert('Set a valid date & time first.'); return; }
+      targetTime = new Date(targetInput.value).getTime();
+      if (isNaN(targetTime)) { alert('Invalid date/time'); return; }
+      label = labelInput.value || 'Cambridge results';
+      startTime = startTime || Date.now();
+      persist();
+      renderMeta();
+      alert('Saved locally in your browser and URL updated for sharing.');
+    });
+
+    startNow.addEventListener('click', ()=>{
+      if(!targetInput.value) { alert('Set a valid date & time first.'); return; }
+      targetTime = new Date(targetInput.value).getTime();
+      if (isNaN(targetTime)) { alert('Invalid date/time'); return; }
+      label = labelInput.value || 'Cambridge results';
+      startTime = Date.now();
+      persist();
+      if(timer) clearInterval(timer);
+      timer = setInterval(tick, 250);
+      tick();
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      if(confirm('Clear saved countdown and URL?')){
+        localStorage.removeItem('cambridge_countdown');
+        targetTime = null; startTime = null; label = '';
+        labelInput.value=''; targetInput.value=''; renderMeta(); history.replaceState(null,'',location.pathname);
+        daysEl.textContent=hoursEl.textContent=minutesEl.textContent=secondsEl.textContent='--'; progressBar.style.width='0%';
+        if(timer) { clearInterval(timer); timer = null; }
+      }
+    });
+
+    presetAug12.addEventListener('click', ()=>{
+      setTargetToAug12UTC();
+      startTime = Date.now();
+      persist();
+      renderMeta();
+      if(timer) clearInterval(timer);
+      timer = setInterval(tick, 250);
+      tick();
+    });
+
+    // On load:
+    // 1. Try to load from URL params
+    // 2. Else from localStorage
+    // 3. Else use preset + start countdown immediately
+
+    function loadFromUrl() {
+      const params = new URLSearchParams(location.search);
+      const t = params.get('t');
+      const l = params.get('label');
+      const s = params.get('start');
+      if (t) {
+        targetTime = parseInt(t, 10);
+        label = l || 'Cambridge results';
+        labelInput.value = label;
+        targetInput.value = toLocalDatetimeValue(new Date(targetTime));
+        startTime = s ? parseInt(s, 10) : null;
+        return true;
+      }
+      return false;
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem('cambridge_countdown');
+        if (!raw) return false;
+        const obj = JSON.parse(raw);
+        if (!obj.target) return false;
+        targetTime = obj.target;
+        startTime = obj.start || null;
+        label = obj.label || 'Cambridge results';
+        labelInput.value = label;
+        targetInput.value = toLocalDatetimeValue(new Date(targetTime));
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function startTimer() {
+      if(timer) clearInterval(timer);
+      timer = setInterval(tick, 250);
+      tick();
+    }
+
+    if (!loadFromUrl() && !loadFromStorage()) {
+      setTargetToAug12UTC();
+      startTime = Date.now();
+    }
+    renderMeta();
+    if(targetTime) startTimer();
+  </script>
+</body>
+</html>
